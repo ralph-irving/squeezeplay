@@ -55,3 +55,13 @@ ALARM_SNOOZE_TURN_OFF_ALARM
 	RU	Выключить будильник
 	SV	Stäng av alarm
 
+
+ALARM_SNOOZE_FALLBACK_VOLUME
+# SLT: settings menu item and title to set the volume of the backup alarm sound
+	EN	Backup alarm volume
+	FR	Volume de l'alarme de secours
+
+ALARM_SNOOZE_FALLBACK_VOLUME_HELP
+# SLT: help text. The backup alarm is the built-in sound played when the selected alarm music could not be started
+	EN	Volume of the built-in alarm sound played when your chosen alarm music or radio cannot be started.
+	FR	Volume du son d'alarme intégré, joué lorsque la musique ou la radio choisie pour l'alarme ne peut pas démarrer.

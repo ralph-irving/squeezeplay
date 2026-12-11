@@ -16,11 +16,13 @@ end
 
 function defaultSettings(self)
 	return {
+		-- volume (0-100) of the built-in fallback alarm
+		fallbackVolume = 43,
 	}
 end
 
 function registerApplet(self)
-
+	jiveMain:addItem(self:menuItem('appletAlarmSnoozeFallbackVolume', 'settingsAudio', "ALARM_SNOOZE_FALLBACK_VOLUME", function(applet, ...) applet:fallbackVolumeShow(...) end))
 end
 
 function configureApplet(self)
