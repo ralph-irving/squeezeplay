@@ -1,4 +1,4 @@
-local _assert, pairs = _assert, pairs
+local _assert, pairs, tonumber = _assert, pairs, tonumber
 local os	       = require("os")	
 local io               = require("io")
 local table            = require("jive.utils.table")
@@ -17,6 +17,8 @@ local Label            = require("jive.ui.Label")
 local StickyMenu       = require("jive.ui.StickyMenu")
 local Window           = require("jive.ui.Window")
 local Popup            = require("jive.ui.Popup")
+local Slider           = require("jive.ui.Slider")
+local Textarea         = require("jive.ui.Textarea")
 local Timer            = require("jive.ui.Timer")
 
 local Player           = require("jive.slim.Player")
@@ -30,6 +32,13 @@ local jnt               = jnt
 
 module(..., Framework.constants)
 oo.class(_M, Applet)
+
+-- Volume (0-100) used by the built-in fallback alarm. The default is the value
+-- that used to be hard coded. The lower bound keeps the fallback audible so
+-- it can still do its job as a last resort wake-up.
+local FALLBACK_VOLUME_DEFAULT = 43
+local FALLBACK_VOLUME_MIN     = 5
+local FALLBACK_VOLUME_MAX     = 100
 
 --[[
 New alarm code with less server dependency
@@ -439,9 +448,63 @@ function _alarmDismiss(self)
 end
 
 
+function getFallbackVolume(self)
+	local volume = tonumber(self:getSettings()['fallbackVolume']) or FALLBACK_VOLUME_DEFAULT
+	if volume < FALLBACK_VOLUME_MIN then
+		volume = FALLBACK_VOLUME_MIN
+	elseif volume > FALLBACK_VOLUME_MAX then
+		volume = FALLBACK_VOLUME_MAX
+	end
+	return volume
+end
+
+
+function _setFallbackVolume(self, volume)
+	self:getSettings()['fallbackVolume'] = volume
+	self:storeSettings()
+end
+
+
+-- Settings window: volume of the fallback alarm played when the selected
+-- alarm playlist/stream could not be started
+function fallbackVolumeShow(self)
+	local window = Window("text_list", self:string("ALARM_SNOOZE_FALLBACK_VOLUME"), "settingstitle")
+
+	local slider = Slider("volume_slider", FALLBACK_VOLUME_MIN, FALLBACK_VOLUME_MAX, self:getFallbackVolume(),
+		function(slider, value)
+			self:_setFallbackVolume(value)
+		end)
+
+	slider:addListener(EVENT_KEY_PRESS,
+		function(event)
+			local code = event:getKeycode()
+			if code == KEY_VOLUME_UP then
+				slider:setValue(slider:getValue() + 1)
+				self:_setFallbackVolume(slider:getValue())
+				return EVENT_CONSUME
+			elseif code == KEY_VOLUME_DOWN then
+				slider:setValue(slider:getValue() - 1)
+				self:_setFallbackVolume(slider:getValue())
+				return EVENT_CONSUME
+			end
+			return EVENT_UNUSED
+		end)
+
+	window:addWidget(Textarea("help_text", self:string("ALARM_SNOOZE_FALLBACK_VOLUME_HELP")))
+	window:addWidget(Group("slider_group", {
+		min = Icon("button_volume_min"),
+		slider = slider,
+		max = Icon("button_volume_max")
+	}))
+
+	self:tieAndShowWindow(window)
+	return window
+end
+
+
 function soundFallbackAlarm(self)
 	log:warn("*** Alarm: soundFallbackAlarm()")
-	self.alarmVolume = 43 -- forget fade in stuff, just do it - it's an alarm!
+	self.alarmVolume = self:getFallbackVolume() -- no fade in, see TODO at top of file
 	-- cache previous volume setting
 	self.previousVolume = self.localPlayer:getVolume()
 	self.localPlayer:stop(true)
